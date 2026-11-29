@@ -1,0 +1,9 @@
+﻿model,mode,val_acc,val_loss,acc_mean,acc_std,f1_mean,f1_std,auc_mean,cpu_ms,params_M,train_sec,n,label
+efficientnet_b0,feature,0.8583,0.4455,0.7866,0.1069,0.8154,0.0751,0.8892,37.4427,4.0101,76.3231,5,efficientnet_b0 / feature
+efficientnet_b0,finetune,0.9611,0.1107,0.9228,0.0577,0.934,0.0465,0.984,39.2102,4.0101,86.4304,5,efficientnet_b0 / finetune
+mobilenet_v3_large,feature,0.9411,0.2057,0.9317,0.0788,0.9438,0.0626,0.9821,18.8,4.2046,70.5909,5,mobilenet_v3_large / feature
+mobilenet_v3_large,finetune,0.9554,0.1732,0.9368,0.0873,0.9485,0.0703,0.9904,20.8116,4.2046,80.8938,5,mobilenet_v3_large / finetune
+resnet18,feature,0.9343,0.2855,0.8821,0.0941,0.8991,0.0675,0.9711,79.8951,11.1775,71.9459,5,resnet18 / feature
+resnet18,finetune,0.9706,0.089,0.9521,0.058,0.9606,0.0471,0.9912,59.7008,11.1775,56.5642,5,resnet18 / finetune
+resnet18,scratch,0.9009,0.3047,0.8721,0.1064,0.8761,0.1193,0.9302,56.8083,11.1775,50.3914,5,resnet18 / scratch
+simplecnn,scratch,0.9078,0.2361,0.8529,0.077,0.868,0.0681,0.9217,61.7997,1.1747,49.2621,5,simplecnn / scratch

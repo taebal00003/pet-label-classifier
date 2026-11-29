@@ -1,0 +1,4 @@
+{
+  "model": "mobilenet_v3_large",
+  "mode": "finetune"
+}

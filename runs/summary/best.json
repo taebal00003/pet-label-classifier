@@ -1,0 +1,5 @@
+{
+  "model": "efficientnet_b0",
+  "mode": "finetune",
+  "aug": "strong"
+}

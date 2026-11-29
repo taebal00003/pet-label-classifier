@@ -1,0 +1,12 @@
+# GPU가 없는 노트북: 아래 그대로 설치하면 CPU용 PyTorch가 설치됨 (웹앱 데모는 CPU로 충분)
+# NVIDIA GPU로 학습하려면 https://pytorch.org 에서 CUDA용 torch/torchvision 설치 명령을 먼저 실행
+torch>=2.2
+torchvision>=0.17
+gradio>=5.0
+opencv-python
+numpy
+pandas
+scikit-learn
+matplotlib
+pillow
+pillow-heif   # 아이폰 HEIC 사진 (선택)

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.claude/
+
+# 실험별 체크포인트(각 16MB × 100개)는 제외. 결과 수치·그래프·예측은 올림
+runs/*/best.pt
+runs_pilot/*/best.pt
+*.log
+
+# 데모·발표에 쓰는 모델은 올림
+!models/*.pt
+.gradio/
+runs_v2/*/best.pt
