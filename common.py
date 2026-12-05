@@ -17,7 +17,6 @@ STD = [0.229, 0.224, 0.225]
 
 MODEL_NAMES = ["simplecnn", "resnet18", "mobilenet_v3_small", "mobilenet_v3_large", "efficientnet_b0"]
 MODES = ["scratch", "feature", "finetune"]
-AUGS = ["none", "basic", "strong", "strong_nocolor"]
 
 
 def load_image(path) -> Image.Image:
@@ -28,23 +27,11 @@ def load_image(path) -> Image.Image:
 
 
 # --------------------------------------------------------------------------- 전처리
-def build_transform(aug: str, img_size: int, train: bool):
-    norm = [T.ToTensor(), T.Normalize(MEAN, STD)]
-    if not train or aug == "none":
-        return T.Compose([T.Resize(int(img_size * 1.14)), T.CenterCrop(img_size), *norm])
-
-    ops = [T.RandomResizedCrop(img_size, scale=(0.6, 1.0), ratio=(0.75, 1.33)),
-           T.RandomHorizontalFlip()]
-    if aug in ("strong", "strong_nocolor"):
-        ops += [T.RandomRotation(15),
-                T.RandomApply([T.GaussianBlur(5, sigma=(0.1, 2.0))], p=0.3)]
-    if aug == "strong":
-        # 색 변화: 조명 변화엔 강해지지만 라벨의 '색'이라는 단서를 흐릴 수도 있음 -> 실험 대상
-        ops += [T.ColorJitter(0.4, 0.4, 0.4, 0.05), T.RandomGrayscale(p=0.1)]
-    ops += norm
-    if aug in ("strong", "strong_nocolor"):
-        ops += [T.RandomErasing(p=0.25, scale=(0.02, 0.15))]
-    return T.Compose(ops)
+def build_transform(img_size: int):
+    """전처리(학습·평가 공통): 크기 조정 -> 가운데 자르기 -> 텐서 변환 -> ImageNet 평균/표준편차로 정규화.
+    데이터 증강은 사용하지 않는다."""
+    return T.Compose([T.Resize(int(img_size * 1.14)), T.CenterCrop(img_size),
+                      T.ToTensor(), T.Normalize(MEAN, STD)])
 
 
 class ImageDataset(Dataset):

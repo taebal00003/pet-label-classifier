@@ -2,12 +2,11 @@
 
 실험 단계
   E1 모델·학습방법 비교 : 어떤 백본을 어떤 방식(scratch / feature / finetune)으로?
-  E2 데이터 증강 비교   : E1 최고 설정에서 증강 none / basic / strong / strong_nocolor
   E3 입력 해상도 비교   : 128 / 224 / 320
   E4 학습 데이터 양     : 학습셋 25% / 50% / 100% (데이터를 더 모으면 좋아질까?)
 
 사용 예
-    python experiments.py                  # 전체 (E1 -> E2 -> E3 -> E4, 앞 단계 최고 설정을 이어받음)
+    python experiments.py                  # 전체 (E1 -> E3 -> E4, 앞 단계 최고 설정을 이어받음)
     python experiments.py --stages E1      # 일부만
     python experiments.py --seeds 0 1 --epochs 10   # 빠르게
 결과: runs/summary/ (results.csv, 단계별 요약표·그래프, best.json) + models/best.pt
@@ -96,7 +95,7 @@ def pick_best(g):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stages", nargs="*", default=["E1", "E2", "E3", "E4"])
+    ap.add_argument("--stages", nargs="*", default=["E1", "E3", "E4"])
     ap.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--split-csv", default="data/split.csv")
@@ -114,7 +113,8 @@ def main():
     best_path = SUMMARY / "best.json"
     best = json.loads(best_path.read_text(encoding="utf-8")) if best_path.exists() else {}
     for k, v in best.items():
-        base = replace(base, **{k: v})
+        if hasattr(base, k):  # 예전 best.json의 aug 같은 없어진 항목은 무시
+            base = replace(base, **{k: v})
     all_rows = []
 
     def save_best(**kw):
@@ -125,17 +125,11 @@ def main():
         print(f"-> 현재 최고 설정: {best}")
 
     if "E1" in args.stages:
-        cfgs = [replace(base, model=m, mode=md, aug="basic", img_size=224, seed=s)
+        cfgs = [replace(base, model=m, mode=md, img_size=224, seed=s)
                 for m, md in E1_GRID for s in args.seeds]
         g = summarize(run_many(cfgs, "E1", all_rows), ["model", "mode"], "E1", "모델·학습방법 비교")
         b = pick_best(g)
         save_best(model=b["model"], mode=b["mode"])
-
-    if "E2" in args.stages:
-        cfgs = [replace(base, aug=a, seed=s) for a in ["none", "basic", "strong", "strong_nocolor"]
-                for s in args.seeds]
-        g = summarize(run_many(cfgs, "E2", all_rows), "aug", "E2", "데이터 증강 비교")
-        save_best(aug=pick_best(g)["aug"])
 
     if "E3" in args.stages:
         cfgs = [replace(base, img_size=sz, seed=s) for sz in [128, 224, 320] for s in args.seeds]

@@ -57,7 +57,7 @@ def main():
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model, layer, cfg = load_ckpt(args.ckpt, device)
     cam = GradCAM(model, layer)
-    tf = build_transform("none", cfg["img_size"], train=False)
+    tf = build_transform(cfg["img_size"])
     df = pd.read_csv(args.split_csv)
     fold = cfg.get("fold", -1)
     df = (df[df["fold"] == fold] if fold >= 0 else df[df.split == "test"]).sample(frac=1, random_state=0)

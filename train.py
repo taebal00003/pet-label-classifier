@@ -1,7 +1,7 @@
 """단일 실험: 모델 학습 -> 검증셋 기준 best 저장 -> 테스트셋 평가.
 
 사용 예
-    python train.py --model resnet18 --mode finetune --aug basic
+    python train.py --model resnet18 --mode finetune
     python train.py --model simplecnn --mode scratch --epochs 30
 결과는 runs/<이름>/ 에 저장된다 (best.pt, history.csv, metrics.json, 학습곡선, 혼동행렬).
 """
@@ -25,7 +25,7 @@ from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precisi
                              recall_score, roc_auc_score)
 from torch.utils.data import DataLoader  # noqa: E402
 
-from common import (AUGS, CLASSES, MODEL_NAMES, MODES, ImageDataset, build_model,  # noqa: E402
+from common import (CLASSES, MODEL_NAMES, MODES, ImageDataset, build_model,  # noqa: E402
                     build_transform, count_params)
 
 plt.rcParams["font.family"] = "Malgun Gothic"
@@ -36,7 +36,6 @@ plt.rcParams["axes.unicode_minus"] = False
 class Config:
     model: str = "resnet18"
     mode: str = "finetune"
-    aug: str = "basic"
     img_size: int = 224
     epochs: int = 15
     batch_size: int = 32
@@ -44,6 +43,7 @@ class Config:
     backbone_lr: float = 1e-4   # finetune 시 백본 학습률
     weight_decay: float = 1e-4
     label_smoothing: float = 0.0
+    optimizer: str = "adamw"    # adamw | sgd (옵티마이저 비교 실험용, SGD는 momentum 0.9)
     train_frac: float = 1.0     # 학습 데이터 양 실험용 (병 단위로 줄임)
     seed: int = 0
     fold: int = -1              # 0 이상이면 병 단위 K-Fold: 이 fold가 test, 다음 fold가 val, 나머지가 train
@@ -54,7 +54,7 @@ class Config:
     num_workers: int = 2
 
     def run_name(self):
-        return self.name or (f"{self.model}-{self.mode}-{self.aug}-s{self.img_size}"
+        return self.name or (f"{self.model}-{self.mode}-s{self.img_size}"
                              f"-f{self.train_frac:g}-seed{self.seed}"
                              + (f"-k{self.fold}" if self.fold >= 0 else "")
                              + ("-ALL" if self.all_data else ""))
@@ -130,7 +130,7 @@ def run(cfg: Config) -> dict:
     tr_df = subsample_groups(tr_df, cfg.train_frac, cfg.seed)
 
     def loader(d, train):
-        ds = ImageDataset(d, build_transform(cfg.aug, cfg.img_size, train))
+        ds = ImageDataset(d, build_transform(cfg.img_size))
         return DataLoader(ds, batch_size=cfg.batch_size, shuffle=train, num_workers=cfg.num_workers,
                           pin_memory=device.type == "cuda", persistent_workers=cfg.num_workers > 0)
 
@@ -144,7 +144,10 @@ def run(cfg: Config) -> dict:
     if backbone:
         # 사전학습 백본은 작은 학습률로 조금만 조정, scratch는 전체를 같은 학습률로
         groups.append({"params": backbone, "lr": cfg.backbone_lr if cfg.mode == "finetune" else cfg.lr})
-    opt = torch.optim.AdamW(groups, weight_decay=cfg.weight_decay)
+    if cfg.optimizer == "sgd":
+        opt = torch.optim.SGD(groups, momentum=0.9, weight_decay=cfg.weight_decay)
+    else:
+        opt = torch.optim.AdamW(groups, weight_decay=cfg.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=cfg.epochs)
     crit = nn.CrossEntropyLoss(label_smoothing=cfg.label_smoothing)
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
@@ -250,7 +253,7 @@ def parse_args():
     d = Config()
     ap.add_argument("--model", choices=MODEL_NAMES, default=d.model)
     ap.add_argument("--mode", choices=MODES, default=d.mode)
-    ap.add_argument("--aug", choices=AUGS, default=d.aug)
+    ap.add_argument("--optimizer", choices=["adamw", "sgd"], default=d.optimizer)
     for k in ["img_size", "epochs", "batch_size", "seed", "num_workers", "fold", "all_data"]:
         ap.add_argument(f"--{k.replace('_', '-')}", type=int, default=getattr(d, k))
     for k in ["lr", "backbone_lr", "weight_decay", "label_smoothing", "train_frac"]:

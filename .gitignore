@@ -11,3 +11,7 @@ runs_pilot/*/best.pt
 !models/*.pt
 .gradio/
 runs_v2/*/best.pt
+runs_v3/*/best.pt
+runs_v4/*/best.pt
+# 예전 모델 백업은 로컬에만 보관 (발표·데모 모델은 models/final.pt)
+models/final_v*.pt
